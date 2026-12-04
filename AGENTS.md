@@ -94,8 +94,10 @@ Audience: personal exploration. Published as a static site on GitHub Pages.
    "Show on map" zooms to 2× the overview. View state (view, search, years,
    method, topics, sort, open paper) lives in the hash (`#v=map&q=…&id=…`;
    old `#<id>` links still work); quick successive changes replace the
-   history entry, others push one. The header title and Ctrl+Home reset the
-   explorer to the entry view. KaTeX (jsDelivr, pinned) renders inline math. Copy link falls back to
+   history entry, others push one. The site is titled "SCA Explorer"; the
+   header title and Ctrl+Home reset the explorer to the entry view.
+   `favicon.svg` is a plain core plug (one colour, light/dark), drawn for
+   this site, not the society's logo. KaTeX (jsDelivr, pinned) renders inline math. Copy link falls back to
    `execCommand` because the clipboard API needs https or localhost (`just
    serve` on the LAN is plain http). Deployed
    to GitHub Pages by `.github/workflows/pages.yml`, which only publishes allowlisted file types (no PDFs

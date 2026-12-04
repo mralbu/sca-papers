@@ -1,4 +1,4 @@
-# SCA Papers Explorer: all papers
+# SCA Explorer: all papers
 
 > All 2,064 Society of Core Analysts symposium papers, one line each: title (linked to the PDF), ID, year, authors, method, keywords and TL;DR. Grouped by topic (largest first), most central (PageRank) first within a topic.
 

@@ -1,4 +1,4 @@
-// SCA Papers Explorer: plain JS, no build step.
+// SCA Explorer: plain JS, no build step.
 // Data: data/papers.json + data/topics.json (from `just site-data`), figures lazy-loaded.
 // All paper text comes from PDFs (untrusted): it only ever goes into the DOM via textContent.
 "use strict";

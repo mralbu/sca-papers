@@ -1,4 +1,4 @@
-# SCA Papers Explorer
+# SCA Explorer
 
 > An explorer for the 2,064 papers of the Society of Core Analysts (SCA) symposium, 1987–2026: core analysis and petrophysics (SCAL, wettability, capillary pressure, relative permeability, NMR, digital rock and more), grouped by topic, with in-corpus citations and AI-written summaries. The PDFs are hosted by jgmaas.com and linked from each entry.
 

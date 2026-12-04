@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SCA Papers Explorer</title>
+  <title>SCA Explorer</title>
   <meta name="description" content="Interactive map of the Society of Core Analysts symposium papers (1987–2026), clustered by topic and sized by in-corpus citations.">
   <script>
     // Apply a saved light/dark choice before first paint (no flash); otherwise follow the system.
@@ -12,6 +12,7 @@
       if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
     } catch {}
   </script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/deck.gl@9.1.14/dist.min.js" integrity="sha256-BZs9dCF93d5VJUgojI/H2++LbrcE6UXIPnZ2mC4PCAM=" crossorigin="anonymous" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/minisearch@7.2.0/dist/umd/index.js" integrity="sha256-A8J5MetgOvHTNYV56Yher9tqL1+pkpVXs+d9fpnQbQM=" crossorigin="anonymous" defer></script>
@@ -22,7 +23,7 @@
 <body>
   <header class="bar">
     <!-- Home: resets search, filters, selection and view (also Ctrl+Home). -->
-    <h1><a id="home" href="./" title="Back to the start (Ctrl+Home)">SCA Papers Explorer</a></h1>
+    <h1><a id="home" href="./" title="Back to the start (Ctrl+Home)">SCA Explorer</a></h1>
     <nav class="views" role="tablist" aria-label="View">
       <button role="tab" data-view="list" title="List (L)" aria-keyshortcuts="L" aria-selected="true">List</button>
       <button role="tab" data-view="map" title="Map (M)" aria-keyshortcuts="M" aria-selected="false">Map</button>

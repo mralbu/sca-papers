@@ -67,7 +67,7 @@ def by_topic(papers: list[dict], topic_list: list[dict]) -> list[tuple[dict, lis
 def index(papers: list[dict], groups, files: dict[int, str]) -> str:
     years = [p["year"] for p in papers]
     lines = [
-        "# SCA Papers Explorer",
+        "# SCA Explorer",
         "",
         f"> An explorer for the {len(papers):,} papers of the Society of Core Analysts (SCA) "
         f"symposium, {min(years)}–{max(years)}: core analysis and petrophysics (SCAL, "
@@ -149,7 +149,7 @@ def full_line(p: dict) -> str:
 
 def full(papers: list[dict], groups) -> str:
     lines = [
-        "# SCA Papers Explorer: all papers",
+        "# SCA Explorer: all papers",
         "",
         f"> All {len(papers):,} Society of Core Analysts symposium papers, one line each: "
         "title (linked to the PDF), ID, year, authors, method, keywords and TL;DR. "

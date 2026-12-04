@@ -52,5 +52,5 @@ def test_topic_page_and_index_link_each_other():
     page = llms.topic_page(*groups[0])
     assert "Longer summary." in page and f"{llms.SITE_URL}#SCA2014-001" in page
     idx = llms.index(papers, groups, files)
-    assert idx.startswith("# SCA Papers Explorer\n\n> ")
+    assert idx.startswith("# SCA Explorer\n\n> ")
     assert f"({llms.SITE_URL}llms/nmr-relaxation-1.txt): 1 papers" in idx
