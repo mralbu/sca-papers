@@ -91,7 +91,11 @@ Audience: personal exploration. Published as a static site on GitHub Pages.
    (views), ↑/↓ (step through papers in list order; the map's own keyboard
    panning is off), F (expand/restore the paper; PgUp/PgDn/Home/End then
    scroll it), Esc (close), `?` (shortcuts dialog, also a header button).
-   "Show on map" zooms to 2× the overview. KaTeX (jsDelivr, pinned) renders inline math. Copy link falls back to
+   "Show on map" zooms to 2× the overview. View state (view, search, years,
+   method, topics, sort, open paper) lives in the hash (`#v=map&q=…&id=…`;
+   old `#<id>` links still work); quick successive changes replace the
+   history entry, others push one. The header title and Ctrl+Home reset the
+   explorer to the entry view. KaTeX (jsDelivr, pinned) renders inline math. Copy link falls back to
    `execCommand` because the clipboard API needs https or localhost (`just
    serve` on the LAN is plain http). Deployed
    to GitHub Pages by `.github/workflows/pages.yml`, which only publishes allowlisted file types (no PDFs

@@ -21,7 +21,8 @@
 </head>
 <body>
   <header class="bar">
-    <h1>SCA Papers Explorer</h1>
+    <!-- Home: resets search, filters, selection and view (also Ctrl+Home). -->
+    <h1><a id="home" href="./" title="Back to the start (Ctrl+Home)">SCA Papers Explorer</a></h1>
     <nav class="views" role="tablist" aria-label="View">
       <button role="tab" data-view="list" title="List (L)" aria-keyshortcuts="L" aria-selected="true">List</button>
       <button role="tab" data-view="map" title="Map (M)" aria-keyshortcuts="M" aria-selected="false">Map</button>
@@ -160,8 +161,11 @@
       <dt><kbd>F</kbd></dt><dd>Expand the open paper to full width, or restore it</dd>
       <dt><kbd>PgUp</kbd> <kbd>PgDn</kbd></dt><dd>In the expanded paper: page up / down</dd>
       <dt><kbd>Home</kbd> <kbd>End</kbd></dt><dd>In the expanded paper: top / end</dd>
+      <dt><kbd>Ctrl</kbd> <kbd>Home</kbd></dt><dd>Back to the start: clear search, filters and selection</dd>
       <dt><kbd>?</kbd></dt><dd>This list</dd>
     </dl>
+    <p class="muted small">Search, filters, view and the open paper are kept in the address,
+      so a copied link opens the same view, and Back and Forward step through your changes.</p>
   </dialog>
 </body>
 </html>

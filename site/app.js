@@ -68,6 +68,7 @@ function render() {
   renderResults();
   updateMethodCounts();
   updateTopicCounts();
+  saveUrl();
 }
 
 function renderMap(shown) {
@@ -333,7 +334,7 @@ function listWords(words) {
 function select(id) {
   const p = state.byId.get(id);
   state.selected = p ? id : null;
-  if (location.hash.slice(1) !== (p ? id : "")) history.replaceState(null, "", p ? `#${id}` : location.pathname);
+  saveUrl();
   const panel = $("detail");
   if (!p) {
     panel.hidden = true;
@@ -484,6 +485,16 @@ function focus(id, minZoom = 1.2, exact = false) {
   });
 }
 
+// Back to the entry view: no search, every filter cleared, nothing selected, the
+// list from the top and the map zoomed out. Widths, theme and reading mode stay.
+function resetApp() {
+  $("search").blur();
+  applyUrl("");
+  saveUrl(true);
+  deck?.setProps({ initialViewState: { target: [WORLD / 2, WORLD / 2, 0], zoom: state.zoom, minZoom: state.zoom - 1, maxZoom: 6, transitionDuration: 400 } });
+  $("list-view").scrollTop = 0;
+}
+
 // Next/previous paper in the list's order (filters and sort applied), from the open one.
 function step(delta) {
   const items = state.listItems || [];
@@ -495,6 +506,90 @@ function step(delta) {
   else {
     select(next.id);
     scrollListTo(next.id);
+  }
+}
+
+// ---- State in the address ------------------------------------------------------
+// #v=map&q=nmr&y=2010-2020&m=Experimental&t=1.4.9&sort=cited&id=SCA2014-051
+// Only what differs from the entry view is written; t lists shown topics, or xt the
+// hidden ones, whichever is shorter. Old links (#SCA2014-051) still work.
+// Changes push a history entry, but changes in quick succession (typing) replace it.
+
+let urlTimer;
+let urlApplying = false;
+let lastPush = 0;
+
+function urlFromState() {
+  const u = new URLSearchParams();
+  if (state.view !== "list") u.set("v", state.view);
+  const q = $("search").value.trim();
+  if (q) u.set("q", q);
+  if (state.yearMin !== state.yearLo || state.yearMax !== state.yearHi)
+    u.set("y", state.yearMin === state.yearMax ? `${state.yearMin}` : `${state.yearMin}-${state.yearMax}`);
+  if (state.method) u.set("m", state.method);
+  if (state.hiddenTopics.size) {
+    const shown = [...state.topics.keys()].filter((k) => !state.hiddenTopics.has(k));
+    if (shown.length < state.hiddenTopics.size) u.set("t", shown.join(".") || "none");
+    else u.set("xt", [...state.hiddenTopics].sort((a, b) => a - b).join("."));
+  }
+  if (state.sort !== (q ? "relevance" : "newest")) u.set("sort", state.sort);
+  if (state.selected) u.set("id", state.selected);
+  const h = u.toString();
+  // A lone paper keeps the short form of the old links.
+  return h === `id=${encodeURIComponent(state.selected)}` ? `#${state.selected}` : h ? `#${h}` : "";
+}
+
+function saveUrl(now = false) {
+  if (urlApplying || !state.ready) return;
+  clearTimeout(urlTimer);
+  if (!now) return void (urlTimer = setTimeout(() => saveUrl(true), 250));
+  const hash = urlFromState();
+  if (hash === location.hash || (!hash && !location.hash)) return;
+  const url = hash || location.pathname + location.search;
+  if (Date.now() - lastPush < 1000) history.replaceState(null, "", url);
+  else history.pushState(null, "", url);
+  lastPush = Date.now();
+}
+
+function applyUrl(hash) {
+  const raw = decodeURIComponent(hash.replace(/^#/, ""));
+  let u;
+  if (!hash.includes("=")) {
+    u = new URLSearchParams();
+    if (raw) u.set("id", raw);
+  } else u = new URLSearchParams(hash.replace(/^#/, ""));
+
+  urlApplying = true;
+  try {
+    $("search").value = u.get("q") || "";
+    updateMatches();
+    const y = (u.get("y") || "").split("-").filter(Boolean).map(Number).filter(Number.isInteger);
+    const clamp = (v) => Math.max(state.yearLo, Math.min(state.yearHi, v));
+    const [a, b] = y.length ? [clamp(y[0]), clamp(y[1] ?? y[0])] : [state.yearLo, state.yearHi];
+    showYears(Math.min(a, b), Math.max(a, b));
+    const m = u.get("m") || "";
+    state.method = [...$("method").options].some((o) => o.value === m) ? m : "";
+    $("method").value = state.method;
+    state.hiddenTopics.clear();
+    const ids = (k) => new Set((u.get(k) || "").split(".").filter((x) => x !== "").map(Number));
+    if (u.has("t")) {
+      const shown = ids("t");
+      for (const k of state.topics.keys()) if (!shown.has(k)) state.hiddenTopics.add(k);
+    } else if (u.has("xt")) for (const k of ids("xt")) if (state.topics.has(k)) state.hiddenTopics.add(k);
+    state.topics.sync?.();
+    const sort = u.get("sort");
+    const sortEl = $("sort");
+    if (sort && [...sortEl.options].some((o) => o.value === sort && !o.disabled)) sortEl.value = state.sort = sort;
+    else if (!state.matches) sortEl.value = state.sort = "newest";
+    setView(u.get("v") === "map" ? "map" : "list");
+    render();
+    const id = u.get("id");
+    if (id && state.byId.has(id)) {
+      if (id !== state.selected) focus(id);
+      else scrollListTo(id);
+    } else select(null);
+  } finally {
+    urlApplying = false;
   }
 }
 
@@ -639,6 +734,7 @@ function setView(view) {
   try {
     localStorage.setItem("view", view);
   } catch {}
+  saveUrl();
 }
 
 // ---- Resizable sidebars -------------------------------------------------------
@@ -800,10 +896,20 @@ function setMethod(m) {
   render();
 }
 
+// Years without the change event (no render): for restoring a state.
+function showYears(a, b) {
+  [state.yearMin, state.yearMax] = [a, b];
+  $("year-min").value = a;
+  $("year-max").value = b;
+  for (const id of ["year-min", "year-max"]) $(id).classList.remove("bad");
+  $("years-reset").hidden = a === state.yearLo && b === state.yearHi;
+}
+
 function setupYears() {
   const years = state.papers.map((p) => p.year);
   const lo = Math.min(...years);
   const hi = Math.max(...years);
+  [state.yearLo, state.yearHi] = [lo, hi];
   const minEl = $("year-min"), maxEl = $("year-max");
   for (const el of [minEl, maxEl]) Object.assign(el, { min: lo, max: hi, step: 1, placeholder: "" });
   minEl.placeholder = lo;
@@ -887,13 +993,19 @@ function setupSearch() {
 }
 
 function runSearch() {
+  updateMatches();
+  if ($("search").value.trim()) $("list-view").scrollTop = 0;
+  render();
+}
+
+// Search state from the box's text (no render).
+function updateMatches() {
   const q = $("search").value.trim();
   const sortEl = $("sort");
   if (!q) {
     state.matches = state.hitRank = state.hits = null;
     sortEl.querySelector('[value="relevance"]').disabled = true;
     if (state.sort === "relevance") sortEl.value = state.sort = state.sortBeforeSearch || "newest";
-    render();
     return;
   }
   const hits = search.search(q);
@@ -905,8 +1017,6 @@ function runSearch() {
     state.sortBeforeSearch = state.sort;
     sortEl.value = state.sort = "relevance";
   }
-  $("list-view").scrollTop = 0;
-  render();
 }
 
 // Search results under the box (map view): best matches that pass the filters.
@@ -988,10 +1098,20 @@ async function main() {
   });
   $("d-map").addEventListener("click", () => showOnMap(state.selected));
   $("d-copy").addEventListener("click", async () => {
+    saveUrl(true);
     $("d-copy").textContent = (await copyText(location.href)) ? "Copied" : "Copy failed";
     setTimeout(() => ($("d-copy").textContent = "Copy link"), 1500);
   });
+  $("home").addEventListener("click", (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // new tab etc.
+    e.preventDefault();
+    resetApp();
+  });
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Home" && (e.ctrlKey || e.metaKey) && !e.target.matches("textarea, input:not([type=search])")) {
+      e.preventDefault();
+      return resetApp();
+    }
     if (e.target.matches("input, select, textarea") || e.target.isContentEditable) return;
     if (e.ctrlKey || e.metaKey || e.altKey || $("keys").open) return;
     if (e.key === "?") {
@@ -1023,9 +1143,17 @@ async function main() {
     const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     if (outside || e.target.closest("[data-close]")) $("keys").close();
   });
-  window.addEventListener("hashchange", () => focus(location.hash.slice(1)));
-  render();
-  if (location.hash.length > 1) focus(decodeURIComponent(location.hash.slice(1)));
+  // Back/Forward and edited addresses (hashchange alone covers browsers that skip popstate).
+  const onUrl = () => {
+    if (location.hash === urlFromState() || (!location.hash && !urlFromState())) return;
+    clearTimeout(urlTimer);
+    applyUrl(location.hash);
+  };
+  window.addEventListener("popstate", onUrl);
+  window.addEventListener("hashchange", onUrl);
+  if (location.hash.length > 1) applyUrl(location.hash);
+  else render();
+  state.ready = true;
 }
 
 main().catch((err) => {

@@ -362,3 +362,6 @@ kbd {
   display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px;
   border-radius: 5px; background: var(--bg); font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; text-align: center;
 }
+.keys p.small { font-size: 13.5px; margin: 0; }
+#home { white-space: nowrap; border-radius: 6px; }
+#home:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
