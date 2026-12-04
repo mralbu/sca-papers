@@ -87,7 +87,11 @@ Audience: personal exploration. Published as a static site on GitHub Pages.
    topic map; year-range, topic and AI-method (dropdown) filters; a reading pane per paper (AI
    summary, keywords that search on click, abstract, figure, "Show on map",
    copy link) with Similar (8 nearest bge-m3 neighbours) / Cited by / Cites
-   tabs. KaTeX (jsDelivr, pinned) renders inline math. Copy link falls back to
+   tabs. Keys: `/` (search; Esc there clears, then leaves), L/M
+   (views), ↑/↓ (step through papers in list order; the map's own keyboard
+   panning is off), F (expand/restore the paper; PgUp/PgDn/Home/End then
+   scroll it), Esc (close), `?` (shortcuts dialog, also a header button).
+   "Show on map" zooms to 2× the overview. KaTeX (jsDelivr, pinned) renders inline math. Copy link falls back to
    `execCommand` because the clipboard API needs https or localhost (`just
    serve` on the LAN is plain http). Deployed
    to GitHub Pages by `.github/workflows/pages.yml`, which only publishes allowlisted file types (no PDFs

@@ -449,7 +449,7 @@ function showOnMap(id) {
   if (!p) return;
   setWide(false);
   setView("map");
-  focus(id, 3);
+  focus(id, state.zoom + 1, true);
   if (!visible(p)) {
     $("d-map").textContent = "Hidden by filters";
     setTimeout(() => ($("d-map").textContent = "Show on map"), 1800);
@@ -459,17 +459,19 @@ function showOnMap(id) {
 function setWide(on) {
   $("detail").classList.toggle("wide", on);
   $("wide").setAttribute("aria-pressed", on);
+  $("wide").title = on ? "Restore (F)" : "Expand (F)";
   try {
     localStorage.setItem("wide", on ? "1" : "");
   } catch {}
 }
 
-function focus(id, minZoom = 1.2) {
+// Select a paper and centre the map on it, at least at minZoom (exactly, if exact).
+function focus(id, minZoom = 1.2, exact = false) {
   const p = state.byId.get(id);
   if (!p) return;
   select(id);
   scrollListTo(id);
-  const zoom = Math.max(state.mapView?.zoom ?? 0, minZoom);
+  const zoom = exact ? minZoom : Math.max(state.mapView?.zoom ?? 0, minZoom);
   // The detail panel floats over the map's right side: centre the paper in the
   // part left uncovered (on narrow screens the panel covers the map anyway).
   const covered = innerWidth > 760 ? state.widths.right + 24 : 0;
@@ -480,6 +482,20 @@ function focus(id, minZoom = 1.2) {
       transitionDuration: 500,
     },
   });
+}
+
+// Next/previous paper in the list's order (filters and sort applied), from the open one.
+function step(delta) {
+  const items = state.listItems || [];
+  if (!items.length) return;
+  const i = items.findIndex((p) => p.id === state.selected);
+  const next = items[i < 0 ? (delta > 0 ? 0 : items.length - 1) : Math.max(0, Math.min(items.length - 1, i + delta))];
+  if (!next || next.id === state.selected) return;
+  if (state.view === "map") focus(next.id, 0);
+  else {
+    select(next.id);
+    scrollListTo(next.id);
+  }
 }
 
 // ---- List view -------------------------------------------------------------
@@ -579,7 +595,7 @@ function scrollListTo(id) {
   if (state.view !== "list") return;
   let el = $("list").querySelector(`[data-id="${CSS.escape(id)}"]`);
   if (!el) {
-    const i = state.listItems.findIndex((p) => p.id === id);
+    const i = (state.listItems || []).findIndex((p) => p.id === id);
     if (i < 0) return;
     appendCards(i + PAGE);
     el = $("list").querySelector(`[data-id="${CSS.escape(id)}"]`);
@@ -610,6 +626,8 @@ function setupList() {
     render();
   });
 }
+
+const VIEW_KEYS = { l: "list", m: "map" };
 
 function setView(view) {
   state.view = view;
@@ -856,6 +874,16 @@ function setupSearch() {
     clearTimeout(timer);
     timer = setTimeout(runSearch, 120);
   });
+  // Esc clears the box, a second Esc leaves it (the page's Esc then closes the paper).
+  $("search").addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    clearTimeout(timer);
+    if ($("search").value) {
+      $("search").value = "";
+      runSearch();
+    } else $("search").blur();
+  });
 }
 
 function runSearch() {
@@ -926,7 +954,7 @@ async function main() {
     parent: $("map"),
     views: new window.deck.OrthographicView({ flipY: false }),
     initialViewState: { target: [WORLD / 2, WORLD / 2, 0], zoom, minZoom: zoom - 1, maxZoom: 6 },
-    controller: { doubleClickZoom: true },
+    controller: { doubleClickZoom: true, keyboard: false }, // arrows step through papers
     onViewStateChange: ({ viewState }) => {
       state.mapView = viewState;
       updateLabels();
@@ -964,10 +992,36 @@ async function main() {
     setTimeout(() => ($("d-copy").textContent = "Copy link"), 1500);
   });
   document.addEventListener("keydown", (e) => {
-    if (e.target.matches("input, select, textarea")) return;
-    if (e.key === "Escape") select(null);
-    else if (e.key === "r" && state.selected) setWide(!$("detail").classList.contains("wide"));
-    else if (e.key === "m" && state.selected) showOnMap(state.selected);
+    if (e.target.matches("input, select, textarea") || e.target.isContentEditable) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || $("keys").open) return;
+    if (e.key === "?") {
+      e.preventDefault();
+      $("keys").showModal();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      step(e.key === "ArrowDown" ? 1 : -1);
+    } else if (e.key === "/") {
+      e.preventDefault();
+      $("search").focus();
+      $("search").select();
+    } else if (["PageDown", "PageUp", "Home", "End"].includes(e.key) && state.selected && $("detail").classList.contains("wide")) {
+      // The expanded paper covers the list, so paging (and Home/End) scrolls the paper.
+      e.preventDefault();
+      const body = $("detail").querySelector(".d-body");
+      const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+      if (e.key === "Home") body.scrollTo({ top: 0, behavior });
+      else if (e.key === "End") body.scrollTo({ top: body.scrollHeight, behavior });
+      else body.scrollBy({ top: (e.key === "PageDown" ? 1 : -1) * body.clientHeight * 0.9, behavior });
+    } else if (e.key === "Escape") select(null);
+    else if (e.key.toLowerCase() === "f" && state.selected) setWide(!$("detail").classList.contains("wide"));
+    else if (VIEW_KEYS[e.key.toLowerCase()]) setView(VIEW_KEYS[e.key.toLowerCase()]);
+  });
+  $("keys-open").addEventListener("click", () => $("keys").showModal());
+  $("keys").addEventListener("click", (e) => {
+    // A click on the backdrop (outside the box) or on × closes it.
+    const r = $("keys").getBoundingClientRect();
+    const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    if (outside || e.target.closest("[data-close]")) $("keys").close();
   });
   window.addEventListener("hashchange", () => focus(location.hash.slice(1)));
   render();
